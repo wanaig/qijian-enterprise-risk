@@ -1,0 +1,515 @@
+html:has(#companyBrief[open]) {
+  overflow: hidden;
+}
+#companyBrief::backdrop {
+  background: rgba(18, 32, 52, 0.36);
+  backdrop-filter: blur(4px);
+}
+#companyBrief {
+  width: min(820px, calc(100vw - 44px));
+  height: min(890px, calc(100dvh - 54px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #dee7f0;
+  border-radius: 16px;
+  box-shadow: 0 24px 100px #13264235;
+}
+#companyBrief[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.sheetReport,
+.savedBrief {
+  font:
+    16px/1.65 "Segoe UI",
+    "Microsoft YaHei",
+    "PingFang SC",
+    sans-serif;
+  color: #374963;
+  background: white;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.sheetReport * {
+  box-sizing: border-box;
+}
+.sheetReport h1,
+.sheetReport h2,
+.sheetReport p,
+.sheetReport dl,
+.sheetReport dd,
+.sheetReport ul,
+.sheetReport ol {
+  margin: 0;
+  padding: 0;
+}
+.sheetReport .briefTop,
+.sheetReport .briefBottom {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 30px;
+}
+.sheetReport .briefTop {
+  justify-content: space-between;
+  border-bottom: 1px solid #dce6ee;
+}
+.sheetReport .briefTop h1 {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.42;
+  color: #101d34;
+  letter-spacing: 0.01em;
+}
+.sheetReport .briefTop p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: #617798;
+  margin-top: 4px;
+}
+.sheetReport .briefTop button {
+  font-size: 14px;
+  color: #147e99;
+  white-space: nowrap;
+  gap: 2px;
+  border-radius: 6px;
+  padding: 5px 6px;
+}
+.sheetReport .briefTop button:hover {
+  background: #eff8fc;
+}
+.sheetReport .briefTop button svg {
+  width: 16px;
+  height: 16px;
+}
+.sheetReport .briefScroll {
+  padding: 0 22px 32px 30px;
+  margin: 21px 20px 12px 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #a6dce9 transparent;
+  overscroll-behavior: contain;
+}
+.sheetReport .briefScroll:focus {
+  outline: none;
+}
+.sheetReport section + section {
+  margin-top: 26px;
+}
+.sheetReport h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  color: #5e7393;
+  font-weight: 650;
+  line-height: 1.65;
+  margin-bottom: 9px;
+}
+.sheetReport h2 span {
+  font-size: 12px;
+  font-weight: 400;
+  color: #667c95;
+  border-left: 1px solid #d4e0eb;
+  padding-left: 10px;
+  line-height: 1.15;
+}
+.sheetReport .briefLead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 17px;
+  margin-bottom: 10px;
+  line-height: 1.6;
+  color: #273b57;
+}
+.sheetReport .briefLead b {
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+.sheetReport .low {
+  color: #07754b;
+  background: #e5f8e9;
+}
+.sheetReport .watch {
+  color: #915005;
+  background: #fff2d7;
+}
+.sheetReport .high {
+  color: #ac3035;
+  background: #feebec;
+}
+.sheetReport .mute {
+  color: #47617b;
+  background: #eaf0f7;
+}
+.sheetReport ul {
+  list-style: none;
+}
+.sheetReport ul li {
+  position: relative;
+  padding-left: 16px;
+  margin-top: 7px;
+  line-height: 1.7;
+}
+.sheetReport ul li:before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0.79em;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #6682a1;
+}
+.sheetReport a {
+  display: inline;
+  color: #0089af;
+  text-decoration: none;
+}
+.sheetReport a:hover {
+  text-decoration: underline;
+}
+.sheetReport li > a,
+.sheetReport dd > a {
+  display: inline-flex;
+  vertical-align: middle;
+  padding: 3px;
+  margin: 0 1px;
+  color: #009ec6;
+  align-items: center;
+}
+.sheetReport a svg {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+}
+.sheetReport a .refName {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sheetReport .briefNote {
+  font-size: 13px;
+  color: #617694;
+  line-height: 1.65;
+  margin: 12px 0 0;
+}
+.sheetReport .briefField {
+  display: grid;
+  grid-template-columns: 142px minmax(0, 1fr);
+  gap: 6px;
+  margin: 4px 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.sheetReport dt {
+  color: #617694;
+}
+.sheetReport dd {
+  color: #344661;
+}
+.sheetReport dd > a {
+  opacity: 0.7;
+}
+.sheetReport .missing {
+  color: #77899f;
+}
+.sheetReport details {
+  margin-top: 10px;
+  border: 0;
+  padding: 0;
+}
+.sheetReport summary {
+  cursor: pointer;
+  font-size: 14px;
+  color: #087d9d;
+  list-style-position: inside;
+  margin-bottom: 9px;
+}
+.sheetReport .briefOwnership {
+  margin: 20px 0 8px;
+}
+.sheetReport ol {
+  list-style: none;
+}
+.sheetReport .briefEntry {
+  padding: 14px 0 13px;
+  border-bottom: 1px solid #dee7ef;
+}
+.sheetReport .briefEntry > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sheetReport .briefEntry > div a {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #008aaf;
+}
+.sheetReport .briefEntry > div span {
+  font-size: 12px;
+  white-space: nowrap;
+  background: #f0f4f9;
+  color: #415773;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+.sheetReport .briefEntry p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #586f8f;
+  margin: 4px 0;
+}
+.sheetReport .briefEntry small {
+  font-size: 12px;
+  color: #617590;
+}
+.sheetReport .briefBottom {
+  border-top: 1px solid #dce6ee;
+  justify-content: flex-end;
+  padding: 16px 28px;
+}
+.sheetReport .briefBottom button {
+  gap: 7px;
+  padding: 9px 15px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #0086aa;
+  background: #e6f7fb;
+  border-radius: 9px;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.sheetReport .briefBottom button:last-child {
+  background: #f0f4f8;
+  color: #354861;
+}
+.sheetReport .briefBottom button:hover {
+  background: #d4eef6;
+}
+.sheetReport .briefBottom svg {
+  width: 21px;
+  height: 21px;
+}
+@media (max-width: 640px) {
+  #companyBrief {
+    width: 100%;
+    height: 100dvh;
+    border-radius: 0;
+    border: 0;
+  }
+  .sheetReport .briefTop {
+    padding: 17px 16px;
+    gap: 6px;
+  }
+  .sheetReport .briefTop h1 {
+    font-size: 19px;
+  }
+  .sheetReport .briefTop p {
+    font-size: 12px;
+  }
+  .sheetReport .briefTop button {
+    font-size: 13px;
+  }
+  .sheetReport .briefScroll {
+    padding: 0 13px 20px 17px;
+    margin: 16px 3px 5px 0;
+  }
+  .sheetReport .briefLead {
+    font-size: 16px;
+    gap: 8px;
+  }
+  .sheetReport ul li {
+    font-size: 15px;
+  }
+  .sheetReport .briefField {
+    grid-template-columns: 106px minmax(0, 1fr);
+    font-size: 14px;
+    margin: 7px 0;
+  }
+  .sheetReport .briefBottom {
+    gap: 8px;
+    justify-content: center;
+    padding: 12px 8px calc(12px + env(safe-area-inset-bottom));
+  }
+  .sheetReport .briefBottom button {
+    font-size: 14px;
+    gap: 4px;
+    padding: 9px 11px;
+  }
+  .sheetReport .briefBottom svg {
+    width: 17px;
+    height: 17px;
+  }
+}
+.savedBrief {
+  margin: 0 auto;
+  max-width: 900px;
+}
+.savedBrief .briefScroll {
+  overflow: visible;
+}
+.savedBrief .refName {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+  clip-path: none !important;
+  font-size: 12px;
+}
+@media print {
+  .sheetReport .briefEntry,
+  .sheetReport .briefField {
+    break-inside: avoid;
+  }
+  .sheetReport .briefScroll {
+    overflow: visible;
+    margin: 0;
+    padding: 15px;
+  }
+  .sheetReport a {
+    color: inherit;
+  }
+  .sheetReport h2 {
+    break-after: avoid;
+  }
+}
+
+.sheetReport .webEvidence {
+  margin: 14px 0;
+  padding: 12px 15px;
+  background: #f1f8fa;
+  border-left: 3px solid #00819c;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.sheetReport .webEvidence > p:first-child {
+  margin-top: 0;
+}
+.sheetReport .webEvidence .briefEntry p {
+  font-size: 14px;
+}
+.sheetReport .webEvidence details ul {
+  font-size: 13px;
+  color: #536782;
+}
+
+.sheetReport .searchNames {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.sheetReport .searchNames span {
+  background: white;
+  border: 1px solid #cfe1e8;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.sheetReport .searchNames small {
+  font-size: 11px;
+  color: #63748c;
+}
+.sheetReport .platformGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 13px 0 6px;
+}
+.sheetReport .platformGrid div {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  background: #fff;
+  border-radius: 7px;
+  font-size: 14px;
+}
+.sheetReport .platformGrid span {
+  font-size: 12px;
+  color: #57677f;
+}
+@media (max-width: 740px) {
+  .sheetReport .platformGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+#siteResults {
+  background: #f2f8f7;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  border: 1px solid #dbeae7;
+  border-radius: 10px;
+}
+#siteResults h2 {
+  margin: 0;
+}
+#wideResults .platformGrid small,
+#siteResults .platformGrid small {
+  color: #586d78;
+  font-size: 12px;
+}
+#wideResults details,
+#siteResults details {
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+#wideResults summary,
+#siteResults summary {
+  cursor: pointer;
+  color: #146c65;
+  font-size: 14px;
+  font-weight: 600;
+}
+#siteResults ul {
+  margin: 8px 0;
+  padding-left: 18px;
+  color: #526474;
+  font-size: 13px;
+  line-height: 1.8;
+}
+#wideResults ol,
+#siteResults ol {
+  padding-left: 18px;
+}
+
+#siteResults .feedbackSummary {
+  border-top: 1px solid #d6e6e3;
+  margin-top: 13px;
+  padding: 12px 0 4px;
+}
+#siteResults .feedbackEmpty {
+  color: #526474;
+  font-size: 14px;
+  margin: 7px 0 0;
+}
+#siteResults .feedbackRows {
+  margin-top: 7px;
+}
+
+.riskFirst {font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.riskFirst strong {display:block;font-size:19px;border-left:4px solid;padding:10px 14px;border-radius:5px}
+.riskFirst .warn,.riskCounts .hit {background:#fff3e5;color:#9b4309}
+.riskFirst .uncertain {background:#eef3f8;color:#405475}
+.riskFirst h3,.sheetReport .auditFold {margin:16px 0;font-size:15px}
+.riskFirst small {color:#57677f}
+.riskFirst li {margin:8px 0}
+.riskCounts {display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.riskCounts div {background:#f4f7fa;color:#57677f;border-radius:8px;padding:9px;font-size:13px}
+.riskCounts b {display:block;font-size:15px}
+.auditFold>summary {cursor:pointer;color:#136762;padding:10px 0;border-top:1px solid #dae5ea;font-weight:600}
+#aiAssessment.evaluated>button,#aiAssessment [data-full-run],#aiAssessment [data-free-search],#aiAssessment [data-repair-run] {display:none}

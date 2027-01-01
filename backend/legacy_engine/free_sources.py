@@ -414,7 +414,7 @@ def tag(h):
         h["tags"] = ["监管与税务"]
 
 
-def collect(name, profile, alias, additional=()):
+def collect(name, profile, alias, additional=(), preview=None):
     import engine_index
     import search_limits
 
@@ -528,6 +528,8 @@ def collect(name, profile, alias, additional=()):
         except (ValueError, TypeError, AttributeError, KeyError, IndexError):
             pass
         audit.append(dict(label=label, count=count, ok=ok, status=status))
+        if preview and (count or len(audit) % 6 == 0):
+            preview(len(audit), len(jobs), profile, hits)
     audit.sort(
         key=lambda x: next(i for i, s in enumerate(sources) if s[0] == x["label"])
     )

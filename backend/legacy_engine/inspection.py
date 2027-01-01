@@ -156,12 +156,14 @@ def short_reference(name):
     return stem if len(stem) >= 4 else base
 
 
-def inspect(name, stock, alias):
+def inspect(name, stock, alias, *, preview=None, collected=None):
     auto_alias = not alias and not (stock or {}).get("alias")
     if auto_alias:
         alias = short_reference(name)
-    report = free.collect(name, stock or {}, alias, additional=extras(name))
+    report = free.collect(name, stock or {}, alias, additional=extras(name), preview=preview)
     report["inferredAlias"] = bool(auto_alias and alias)
+    if collected:
+        collected(report)
     profile = report["profile"]
     if len(profile.get("fields", {})) < 4:
         for via, query in [

@@ -26,26 +26,37 @@ compose.yaml       API、worker、MySQL、Redis、前端
 
 ```bash
 cp .env.example .env
-# 修改 .env 中两个数据库密码
+# 设置 APP_PASSWORD 和两个数据库密码，生产环境要配 HTTPS
 docker compose up -d --build
 ```
 
-浏览器访问 `http://127.0.0.1:8787`。
+容器监听 `127.0.0.1:8787`，生产模式通过 HTTPS 站点登录。已有 MySQL 库升级前请备份，并执行
+`ALTER TABLE search_jobs MODIFY report_json LONGTEXT NULL;`，以容纳大于 64 KiB 的报告。新建库和 SQLite 无需操作。
 
-开发模式：
+Windows 本地开发可在仓库根目录运行以下命令，先在本机 .env 中设置 APP_PASSWORD。
 
-```bash
-cd frontend && npm install && npm run dev
-cd backend && python -m venv .venv
-# 激活环境后：pip install -r requirements.txt
-uvicorn app.main:app --reload --port 8000
+```powershell
+python -m pip install -r backend/requirements.txt
+New-Item -ItemType Directory -Force backend/data
+$env:ENVIRONMENT = "development"
+$env:DATABASE_URL = "sqlite:///./backend/data/qijian.db"
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
+# 在第二个终端从仓库根目录启动前端
+npm --prefix frontend ci
+npm --prefix frontend run dev -- --host 127.0.0.1
 ```
 
 Windows 如果尚未启用 WSL2 / Hyper-V，也可以先不用 Docker：设置
-`ENVIRONMENT=development` 后，API 会在 Redis 不可用时自动使用进程内后台任务，数据保存到 SQLite。
+`ENVIRONMENT=development` 后，API 直接使用进程内后台任务，数据保存到 SQLite。
 前端仍然运行在 `http://127.0.0.1:5173`，该模式适合本地试用，不建议直接用于公网生产环境。
 
-API：
+## 模型与报告
+
+登录后进入「AI 服务」，选择预设或填写兼容接口、密钥和模型名，测试连接后可开启自动评估和联网深查。浏览器按站点和端口隔离保存配置。直连模式由浏览器请求服务商，转发模式经本服务访问公网 HTTPS 接口。模型请求可能产生费用。切换到完整调查或关闭简报会停止当前浏览器后续补查及模型调用，已完成的基础报告仍可从查询记录打开。
+
+## API
+
+使用 `POST /api/login` 登录并保留会话 Cookie。POST 请求须携带 `X-Qijian: 1` 和 JSON 请求体。
 
 - `GET /healthz`：进程存活检查
 - `GET /readyz`：MySQL / Redis 就绪检查
@@ -61,13 +72,13 @@ API：
 5. 在 1Panel 申请 HTTPS 证书，并把站点强制跳转 HTTPS。
 6. 观察 `web`、`api`、`worker`、`db`、`redis` 五个服务的健康状态。
 
-服务器只有 2 核 CPU 时，API 保持 2 workers，搜索 worker 保持 1 个；不要盲目增加进程数。
+登录会话密钥和多轮补查状态保存在 API 进程内，当前部署使用 1 个 API 进程和 1 个搜索 worker。API 重启后需要重新登录。
 
 ## 搜索性能策略
 
-查询接口先创建任务并立即返回，不再同步等待全部平台。完整调查在 worker 中执行，前端每秒轮询任务状态。后续可将轮询替换为 SSE。
+首次检索直接展示已返回的资料。工商、股权、司法、平台索引和公开正文分阶段汇总，详情页区分全称命中、别名线索、来源受限和未检出。前端携带上次进度轮询，进度未变时不重复下载报告。
 
-性能上限主要受第三方搜索源限流影响，因此不承诺首次查询 10000 倍加速。该版本的可验证目标是：已缓存任务毫秒级返回，首屏任务创建小于 200ms，完整报告不阻塞 API 进程，单个数据源超时不影响其他来源。
+首次查询不从历史报告补数。索引和自动补查设置等待上限，外部站点限流、登录要求及网络延时会影响结果和耗时。数据库中已有的快照可在查询记录中独立查看。
 
 ## 安全与运维
 

@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "企鉴 API"
     environment: str = "production"
+    app_password: str = ""
     database_url: str = "sqlite:///./data/qijian.db"
     redis_url: str = "redis://127.0.0.1:6379/0"
     cors_origins: str = "http://localhost:5173"

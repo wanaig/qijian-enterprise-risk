@@ -3,6 +3,8 @@
 import json
 import re
 import unicodedata
+import time
+import search_limits
 from urllib.parse import urlsplit
 
 import engine_index as engines
@@ -563,6 +565,7 @@ def regional_news(q):
 
 
 def scan(report, priority, plan, *, platforms_only=False):
+    end = time.monotonic() + 25 if platforms_only else None
     name = report["name"]
     chosen = choose(report, priority)
     terms = [a["name"] for a in chosen]
@@ -632,9 +635,9 @@ def scan(report, priority, plan, *, platforms_only=False):
             if domain and web == "360":
                 web, backup = "naver", "yahoo"
             alternate = (backup, q)
-        jobs.append(
-            (label, ns, words, web, r.pool.submit(_fetch_group, q, web, alternate))
-        )
+        future = (r.pool.submit(search_limits.within_budget, end, _fetch_group, q, web, alternate)
+                  if end else r.pool.submit(_fetch_group, q, web, alternate))
+        jobs.append((label, ns, words, web, future))
 
     # Prefer one short expression per engine. Do not combine every candidate and
     # every risk term into one query, which some engines reduce to the city name.
@@ -710,7 +713,7 @@ def scan(report, priority, plan, *, platforms_only=False):
         if historical:
             submit("全网补查", [historical], ["投诉"], web="news360")
             submit("全网补查", [historical], ["员工评价"], web="toutiao")
-        return chosen, *_collect(jobs, name, terms)
+        return chosen, *_collect(jobs, name, terms, deadline=end)
     for i, batch in enumerate([terms[j : j + 3] for j in range(0, len(terms), 3)]):
         submit("别名检索", batch, ["员工评价", "面试", "避雷", *plan[0][:1]], web=True)
         submit("别名检索", batch, ["投诉", "曝光", "维权", *plan[1][:1]])
@@ -719,7 +722,7 @@ def scan(report, priority, plan, *, platforms_only=False):
     return chosen, rows + more, audit + checks
 
 
-def repair_failed(audit, name, terms):
+def repair_failed(audit, name, terms, deadline=None):
     """After the whole batch has settled, resubmit only unresolved groups once.
     Rebuild scopes from trusted platform names, never from returned URLs.
     """
@@ -753,7 +756,8 @@ def repair_failed(audit, name, terms):
         backup = (choices[1], q) if len(choices) > 1 else None
         key = (q, primary, backup)
         if key not in unique:
-            unique[key] = r.pool.submit(_fetch_group, q, primary, backup)
+            unique[key] = (r.pool.submit(search_limits.within_budget, deadline, _fetch_group, q, primary, backup)
+                           if deadline else r.pool.submit(_fetch_group, q, primary, backup))
         jobs.append((label, ns, words, primary, unique[key]))
         waiting.append(entry)
     if not jobs:
@@ -860,7 +864,7 @@ def _platform_cards(raw, label, name, terms, source):
     return rows
 
 
-def _collect(jobs, name, terms, repair=True):
+def _collect(jobs, name, terms, repair=True, deadline=None):
     rows, audit = [], []
     for label, ns, words, web, job in jobs:
         entry = dict(
@@ -922,5 +926,5 @@ def _collect(jobs, name, terms, repair=True):
         except FAILURES as exc:
             entry["error"] = engines.reason(exc)
     if repair:
-        rows.extend(repair_failed(audit, name, terms))
+        rows.extend(repair_failed(audit, name, terms, deadline))
     return rows, audit

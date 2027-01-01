@@ -12,5 +12,13 @@ export interface SearchJobStatus {
   status: JobStatus;
   progress: number;
   error: string | null;
-  report: Record<string, unknown> | null;
+  report: Report | null;
+}
+
+export interface Report {
+  id: string;
+  profile?: { fields?: Record<string, string> };
+  items?: Array<{ title: string; href: string; engine: string; exact: boolean }>;
+  assessment?: { summary: string };
+  choices?: Array<{ name: string; n: number }>;
 }

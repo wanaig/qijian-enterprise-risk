@@ -7,6 +7,7 @@ class SearchJobCreate(BaseModel):
     name: str = Field(min_length=2, max_length=72)
     alias: str = Field(default="", max_length=300)
     fresh: bool = True
+    literal: bool = False
 
 
 class SearchJobAccepted(BaseModel):

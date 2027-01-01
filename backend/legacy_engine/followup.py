@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import inspection
 import public_cards
 import research as r
+import search_limits
 import social_search as social
 
 LIMIT = 4
@@ -310,6 +311,7 @@ class Trail:
         return chosen, filtered
 
     def step(self, payload):
+        deadline = time.monotonic() + 22
         n = len(self.rounds) + 1
         ideas, filtered = self.plan(payload)
         preferred = payload.get("aliases")
@@ -388,7 +390,8 @@ class Trail:
                     [anchor],
                     [word] if word else [],
                     engine,
-                    r.pool.submit(social._fetch_group, q, engine, (backup, revised)),
+                    r.pool.submit(search_limits.within_budget, deadline, social._fetch_group,
+                                  q, engine, (backup, revised)),
                 )
             )
 
@@ -510,6 +513,7 @@ class Trail:
             jobs,
             self.name,
             [*self.aliases, *self.brands, *self.variants],
+            deadline=deadline,
         )
         self.audit.extend(dict(a, round=n) for a in audit)
         old_hints = len(self.hints)

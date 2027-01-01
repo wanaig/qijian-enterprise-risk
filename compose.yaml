@@ -36,6 +36,7 @@ services:
       DATABASE_URL: mysql+pymysql://${MYSQL_USER:-qijian}:${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}@db:3306/${MYSQL_DATABASE:-qijian}
       REDIS_URL: redis://redis:6379/0
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8787}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
       ENVIRONMENT: production
     depends_on:
       db:

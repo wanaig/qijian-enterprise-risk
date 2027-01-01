@@ -1,0 +1,219 @@
+#siteSettings {
+  padding: 6px 0 32px;
+  color: #213a42;
+}
+.siteTop,
+.siteItem,
+.siteOption,
+.siteActions,
+.siteItem label,
+.siteConsent,
+.siteControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.siteTop,
+.siteItem,
+.siteOption {
+  justify-content: space-between;
+}
+.siteTop {
+  margin-bottom: 25px;
+  flex-wrap: wrap;
+}
+.siteTop h1,
+.sitePanel h2 {
+  margin: 0;
+  font-weight: 680;
+  letter-spacing: 0;
+}
+.siteTop h1 {
+  font-size: 28px;
+}
+.siteTop p,
+.sitePanel p,
+.sitePanel li,
+.siteItem small,
+#siteSaved {
+  font-size: 14px;
+  color: #59717a;
+  line-height: 1.7;
+}
+.siteTop p,
+.sitePanel p {
+  margin: 7px 0 0;
+}
+#siteOnline {
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: #fff2db;
+  color: #924e07;
+  font-size: 14px;
+}
+#siteOnline.ready {
+  background: #dff5ec;
+  color: #09634e;
+}
+.siteLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(315px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.sitePanel {
+  background: white;
+  border: 1px solid #dce7e9;
+  border-radius: 16px;
+  padding: 28px;
+  min-width: 0;
+}
+.sitePanel h2 {
+  font-size: 20px;
+}
+#siteList {
+  margin: 15px 0 20px;
+}
+.siteItem {
+  padding: 15px 0;
+  border-bottom: 1px solid #e6ecec;
+}
+.siteItem label,
+.siteConsent {
+  cursor: pointer;
+  font-weight: 600;
+}
+.siteItem small {
+  display: block;
+  font-weight: 400;
+  font-size: 13px;
+}
+.sitePanel input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  accent-color: #047c68;
+  margin: 0;
+}
+.siteItem a,
+.siteDownload {
+  color: #087968;
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 600;
+  text-decoration: none;
+}
+.siteItem a:hover,
+.siteDownload:hover {
+  text-decoration: underline;
+}
+.siteOption {
+  margin: 16px 0;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.siteOption select {
+  padding: 7px 12px;
+  border: 1px solid #c8d8dd;
+  border-radius: 8px;
+  background: white;
+  color: #203f49;
+  max-width: 100%;
+  font: inherit;
+}
+.siteConsent {
+  font-size: 15px;
+}
+.siteActions {
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+.siteGo {
+  background: #007b64;
+  color: white;
+  text-decoration: none;
+  display: inline-block;
+  padding: 10px 19px;
+  border-radius: 9px;
+}
+.sitePanel ol {
+  padding-left: 20px;
+  margin: 16px 0 8px;
+}
+.sitePanel li {
+  margin: 10px 0 14px;
+  overflow-wrap: anywhere;
+}
+.sitePanel code {
+  font-size: 13px;
+  background: #f0f6f6;
+  color: #0a645b;
+}
+.siteDownload {
+  display: block;
+  margin-top: 8px;
+}
+#siteResults:has(.siteFindings) {
+  padding: 14px 18px;
+  margin: 0 0 15px;
+  background: #eff9f5;
+  border: 1px solid #cde9dc;
+  border-radius: 10px;
+}
+#siteResults:not(:has(.siteFindings)) .siteControls {
+  justify-content: flex-end;
+}
+#siteResults:not(:has(.siteFindings)) .siteControls button {
+  font-size: 13px;
+  padding: 0 4px;
+}
+.siteControls {
+  flex-wrap: wrap;
+}
+#siteResults .platformGrid small {
+  font-size: 12px;
+  color: #52737b;
+}
+@media (max-width: 850px) {
+  .siteLayout {
+    grid-template-columns: 1fr;
+  }
+  .sitePanel {
+    padding: 19px;
+  }
+  .bar {
+    gap: 18px;
+  }
+  .bar nav {
+    gap: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .bar {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 10px;
+    gap: 6px;
+  }
+  .bar nav {
+    order: 3;
+    width: 100%;
+    height: 43px;
+    justify-content: space-between;
+  }
+  .bar #account {
+    margin-left: auto;
+  }
+  .bar nav a {
+    font-size: 14px;
+  }
+  .siteTop h1 {
+    font-size: 24px;
+  }
+  .siteItem label {
+    gap: 8px;
+  }
+  .siteItem a {
+    font-size: 13px;
+  }
+}

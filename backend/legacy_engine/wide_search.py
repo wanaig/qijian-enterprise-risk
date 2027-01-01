@@ -442,7 +442,16 @@ def inspect(report):
             ), []
 
     with ThreadPoolExecutor(max_workers=8) as pool:
-        groups = list(pool.map(guarded, [*DIRECT, *INDEX]))
+        import search_limits
+
+        def limited(label):
+            token = search_limits.deadline.set(deadline)
+            try:
+                return guarded(label)
+            finally:
+                search_limits.deadline.reset(token)
+
+        groups = list(pool.map(limited, [*DIRECT, *INDEX]))
     audit = []
     items = []
     leads = []

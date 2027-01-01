@@ -1,12 +1,25 @@
 """Per-origin pacing, cooldowns and a bounded, short-lived public search cache."""
 
 from collections import OrderedDict, deque
+from contextvars import ContextVar
 from email.utils import parsedate_to_datetime
 from threading import Lock
 from time import monotonic, sleep, time
 from urllib.parse import urlsplit
 
 import requests
+
+deadline = ContextVar("source_deadline", default=None)
+
+
+def within_budget(end, fn, *args):
+    token = deadline.set(end)
+    try:
+        if monotonic() >= end:
+            raise Pause("本轮时间上限")
+        return fn(*args)
+    finally:
+        deadline.reset(token)
 
 
 class Pause(ValueError):
@@ -36,8 +49,14 @@ class Provider:
         self.size = 0
 
     def run(self, key, fetch, blocked):
-        with self.lock:
+        end = deadline.get()
+        timeout = -1 if end is None else min(2, max(0, end - monotonic()))
+        if not self.lock.acquire(timeout=timeout):
+            raise Pause("来源繁忙，等待超时")
+        try:
             now = monotonic()
+            if end is not None and now >= end:
+                raise Pause("本轮时间上限")
             for k, (expires, data) in list(self.cache.items()):
                 if expires <= now:
                     self.size -= len(data)
@@ -71,6 +90,8 @@ class Provider:
                 delay = self.spacing - (now - self.sent[-1])
                 if delay > 2 and (secondary or self.spacing > 5):
                     raise Pause("请求间隔保护")
+                if end is not None and now + delay >= end:
+                    raise Pause("本轮时间上限")
                 if delay > 0:
                     sleep(delay)
             self.sent.append(monotonic())
@@ -97,6 +118,8 @@ class Provider:
                 self.cache[key] = (monotonic() + 480, data)
                 self.size += len(data)
             return data
+        finally:
+            self.lock.release()
 
 
 providers = {
