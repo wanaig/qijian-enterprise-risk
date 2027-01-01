@@ -1,5 +1,6 @@
 import json
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, status
@@ -13,6 +14,7 @@ from .schemas import SearchJobAccepted, SearchJobCreate, SearchJobStatus
 from .worker_tasks import execute_search
 
 settings = get_settings()
+local_executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="qijian-local")
 
 
 @asynccontextmanager
@@ -37,11 +39,13 @@ def healthz() -> dict[str, bool]:
 
 
 @app.get("/readyz")
-def readyz() -> dict[str, bool]:
+def readyz() -> dict[str, object]:
     try:
         get_redis().ping()
         return {"ok": True}
     except Exception as exc:
+        if settings.environment != "production":
+            return {"ok": True, "redis": False, "mode": "local-fallback"}
         raise HTTPException(status_code=503, detail="Redis 不可用") from exc
 
 
@@ -67,6 +71,19 @@ def create_search_job(payload: SearchJobCreate) -> SearchJobAccepted:
             result_ttl=settings.result_ttl_seconds,
         )
     except Exception as exc:
+        if settings.environment != "production":
+            local_executor.submit(
+                execute_search,
+                job_id,
+                payload.name.strip(),
+                payload.alias.strip(),
+                payload.fresh,
+            )
+            return SearchJobAccepted(
+                id=job_id,
+                status="queued",
+                poll_url=f"/api/v2/search/jobs/{job_id}",
+            )
         with session_scope() as session:
             job = session.get(SearchJob, job_id)
             if job:

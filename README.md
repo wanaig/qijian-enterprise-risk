@@ -41,6 +41,10 @@ cd backend && python -m venv .venv
 uvicorn app.main:app --reload --port 8000
 ```
 
+Windows 如果尚未启用 WSL2 / Hyper-V，也可以先不用 Docker：设置
+`ENVIRONMENT=development` 后，API 会在 Redis 不可用时自动使用进程内后台任务，数据保存到 SQLite。
+前端仍然运行在 `http://127.0.0.1:5173`，该模式适合本地试用，不建议直接用于公网生产环境。
+
 API：
 
 - `GET /healthz`：进程存活检查
