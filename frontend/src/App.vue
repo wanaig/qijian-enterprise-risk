@@ -3,9 +3,15 @@ import { computed, onMounted, onBeforeUnmount, ref } from "vue";
 import { createSearch, getSearch } from "./api";
 import type { Report } from "./types";
 
+type Assessment = { status: string; summary?: string };
 declare global {
   interface Window {
-    qijianLegacy: { search: (name: string) => Promise<void> };
+    qijianLegacy: {
+      search: (name: string) => Promise<void>;
+      startAssessment: (id: string, update: (state: Assessment) => void) => void;
+      previewAssessment: (report: Report) => void;
+      cancelAssessment: () => void;
+    };
     runSearch: typeof runSearch;
   }
 }
@@ -17,6 +23,7 @@ const activeName = ref("");
 const progress = ref(0);
 const elapsed = ref(0);
 const error = ref("");
+const assessment = ref<Assessment | null>(null);
 const preview = ref<Report | null>(null);
 const fieldList = computed(() => Object.entries(preview.value?.profile?.fields || {}));
 const phase = computed(() => {
@@ -51,24 +58,31 @@ async function runSearch(name: string, brands: string, literal: boolean) {
   activeName.value = name;
   running.value = true;
   preview.value = null;
+  assessment.value = null;
   progress.value = elapsed.value = 0;
   error.value = "";
   const start = Date.now();
   const clock = window.setInterval(() => {elapsed.value = Math.floor((Date.now()-start)/1000)}, 1000);
   try {
     const job = await createSearch(name, brands, literal);
+    window.qijianLegacy.startAssessment(job.id, value => { assessment.value = value; });
     let since = -1;
     for (;;) {
       const result = await getSearch(job.id, since);
       since = progress.value = result.progress;
       if (result.report) preview.value = result.report;
       if (result.status === "failed") throw Error(result.error || "查询失败");
+      if (result.status === "running" && result.report) {
+        window.qijianLegacy.previewAssessment(result.report);
+      }
       if (result.status === "completed" && result.report) {
+        if (result.report.choices) window.qijianLegacy.cancelAssessment();
         return { report: result.report, choices: result.report.choices };
       }
       await new Promise(resolve => window.setTimeout(resolve, since < 42 ? 500 : 1250));
     }
   } catch (err) {
+    window.qijianLegacy.cancelAssessment();
     error.value = err instanceof Error ? err.message : "请求中断，请查看查询记录";
     throw err;
   } finally {
@@ -118,7 +132,7 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", syncRoute));
           <div class="intro">
             <h1>企业风险查询</h1>
             <p>
-              输入企业名称，一次查询工商、司法、用工和投诉曝光。系统自动补查公开资料，汇总风险与证据。
+              一次查询工商、司法、用工和投诉曝光。配置模型后，查询时默认自动评估，可在「AI 服务」中关闭。
             </p>
             <form id="lookup" @submit.prevent="submitSearch">
               <div class="searchbar">
@@ -156,6 +170,11 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", syncRoute));
           <div class="heading"><h2>{{ activeName }}</h2><strong>{{ elapsed }} 秒</strong></div>
           <progress :value="progress" max="100"></progress>
           <p role="status">{{ phase }} · {{ preview?.items?.length ?? 0 }} 条初步资料 · {{ fieldList.length }} 个工商字段</p>
+          <section v-if="assessment" class="live-ai" aria-live="polite">
+            <strong>AI 评估</strong>
+            <span>{{ assessment.status }}</span>
+            <p v-if="assessment.summary">{{ assessment.summary }}</p>
+          </section>
           <p v-if="preview?.assessment" class="preview-note">{{ preview.assessment.summary }}</p>
           <dl class="profile" v-if="fieldList.length">
             <div v-for="[key,val] in fieldList.slice(0,6)" :key="key"><dt>{{ key }}</dt><dd>{{ val }}</dd></div>
@@ -282,14 +301,14 @@ onBeforeUnmount(() => window.removeEventListener("hashchange", syncRoute));
                     type="checkbox"
                     id="aiEnabled"
                     role="switch"
-                    aria-label="查询后自动评估" /><span></span
+                    aria-label="查询时自动评估" /><span></span
                 ></label>
               </div>
               <p>
-                开启后，每次新查询都会将企业名称、公开工商信息和检索摘要发给你选择的模型。不会发送个人备注、登录密码或完整查询历史。
+                配置模型后默认开启。新查询取得首批有效资料时，自动将企业名称、公开工商信息和检索摘要发给模型。不会发送个人备注、登录密码或完整查询历史。
               </p>
               <p>
-                测试连接和生成评估可能产生服务商费用。未开启时仍可在单份报告中手动生成。
+                初评最多调用一次，后续证据变化时再综合评估一次。联网深查和逐条复核另计，可能产生服务商费用。关闭后可在简报中手动评估。
               </p>
             </section>
             <section class="aiPanel">

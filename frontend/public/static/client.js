@@ -112,6 +112,7 @@ async function api(url, body, signal) {
     throw Error("服务器没有返回有效数据，请检查代理和服务状态。");
   }
   if (res.status === 401) {
+    aiService.cancelAssessment();
     state = { owner: false };
     rows = [];
     current = null;
@@ -677,6 +678,7 @@ window.addEventListener("afterprint", () =>
 );
 window.addEventListener("hashchange", route);
 window.addEventListener("qijian-login-required", () => {
+  aiService.cancelAssessment();
   state = { owner: false };
   rows = [];
   current = null;
@@ -685,6 +687,9 @@ window.addEventListener("qijian-login-required", () => {
   login(route);
 });
 window.qijianLegacy = {
+  startAssessment: aiService.startAssessment,
+  previewAssessment: aiService.previewAssessment,
+  cancelAssessment: aiService.cancelAssessment,
   api,
   search,
   route,

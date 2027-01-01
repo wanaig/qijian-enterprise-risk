@@ -275,7 +275,7 @@ function briefAssessment(r, data) {
   return { color, label, headline, lines };
 }
 
-function briefBody(r) {
+function briefParts(r) {
   const data = briefFields(r),
     summary = briefAssessment(r, data);
   const entries = r.items
@@ -351,8 +351,8 @@ function briefBody(r) {
             fallback.count +
             " 条。"
           : "");
-  return (
-    '<details class="auditFold"><summary>本次评估依据</summary><section class="briefAssessment"><h2>风险评估<span>自动分析</span></h2><div class="briefLead"><b class="' +
+  const basis =
+    '<section class="briefAssessment"><h2>风险评估<span>自动分析</span></h2><div class="briefLead"><b class="' +
     summary.color +
     '">' +
     esc(summary.label) +
@@ -367,7 +367,8 @@ function briefBody(r) {
       .join("") +
     '</ul><p class="briefNote">' +
     riskNotice +
-    "</p></section></details>" +
+    "</p></section>";
+  const body =
     detailOverview(r) +
     "<section><h2>工商信息</h2><dl>" +
     fields(data.rows.filter((x) => !x.missing)) +
@@ -427,8 +428,8 @@ function briefBody(r) {
     (entries.length
       ? "<ol>" + entries.map(entry).join("") + "</ol>"
       : '<p class="briefNote">本次没有匹配的公开网页，不能据此认定企业没有风险。</p>') +
-    "</details>"
-  );
+    "</details>";
+  return { basis, body };
 }
 function focusStatus(focus) {
   if (!focus?.audit) return "";
@@ -644,6 +645,7 @@ function showEvidence(r, web, review) {
     : "";
 }
 function openBrief(r) {
+  const { basis, body } = briefParts(r);
   const meta = [
     r.alias && r.alias !== r.name ? r.alias : "",
     "查询于 " + stamp(r.ts),
@@ -659,9 +661,11 @@ function openBrief(r) {
     icon("chevron-right") +
     "</button></div>" +
     '<div class="briefScroll" tabindex="0" autofocus>' +
-    riskFirst(r) +
+    '<details class="auditFold assessmentBasis" open><summary>本次评估依据</summary>' +
+    '<div data-brief-basis>' + basis + '</div></details>' +
     '<section id="aiAssessment"></section>' +
-    '<div data-brief-body>' + briefBody(r) + '</div>' +
+    riskFirst(r) +
+    '<div data-brief-body>' + body + '</div>' +
     '<section id="extraEvidence" hidden></section>' +
     "</div>" +
     '<div class="briefBottom"><button data-brief="download">' +

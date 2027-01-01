@@ -14,7 +14,8 @@ const aiService = (() => {
     key: "",
     model: "",
     temperature: "",
-    enabled: false,
+    enabled: true,
+    autoDuringSearch: true,
     web: false,
     rounds: 4,
     native: false,
@@ -97,6 +98,8 @@ const aiService = (() => {
             for (const k of Object.keys(c))
               if (k !== "key" && saved[k] !== undefined) c[k] = saved[k];
             if (saved.web && saved.rounds === undefined) c.rounds = 1;
+            // Existing settings used an opt-in switch for post-search analysis only.
+            if (saved.autoDuringSearch === undefined) c.enabled = true;
             if (saved.encrypted)
               c.key = new TextDecoder().decode(
                 await crypto.subtle.decrypt(
@@ -168,6 +171,8 @@ const aiService = (() => {
   }
   function change() {
     if (!config || !state.owner) return;
+    live?.update({ status: "AI 配置已变更，将按新设置处理完整报告" });
+    cancelAssessment();
     operation++;
     const c = {
       base: el("aiBase").value.trim(),
@@ -176,6 +181,7 @@ const aiService = (() => {
       temperature: el("aiTemp").value,
       mode: panel.querySelector("[name=aiRoute]:checked").value,
       enabled: el("aiEnabled").checked,
+      autoDuringSearch: true,
       web: el("aiWeb").checked,
       rounds: Number(el("aiRounds").value) || 4,
       native: el("aiNative").checked,
@@ -188,20 +194,10 @@ const aiService = (() => {
       c.key = el("aiKey").value = "";
       c.model = el("aiModel").value = "";
       resetList();
-      c.enabled = false;
     } else if (config.mode !== c.mode) {
-      c.enabled = false;
       resetList();
     }
     if (c.model !== el("aiSelect").value) el("aiSelect").value = "";
-    if (c.enabled) {
-      try {
-        validate(c);
-      } catch (e) {
-        c.enabled = false;
-        feedback(e.message, true);
-      }
-    }
     el("aiEnabled").checked = c.enabled;
     c.native = c.native && nativeAvailable(c) && c.model === config.model;
     config = c;
@@ -237,7 +233,7 @@ const aiService = (() => {
     el("roundCost").textContent = config.web
       ? "规划及评估最多调用模型 " +
         (config.rounds + 1) +
-        " 次。四平台标题和摘要每 16 条另调用一次，遗漏判断会补一次。可能产生费用。"
+        " 次，查询中初评另计最多一次。四平台标题和摘要每 16 条另调用一次，遗漏判断会补一次。可能产生费用。"
       : "开启后可设置轮数，已有单轮配置会保持原有用量。";
     el("aiNativeBox").hidden = !nativeAvailable(config);
     el("aiNative").checked = !!config.native && nativeAvailable(config);
@@ -510,6 +506,7 @@ const aiService = (() => {
     )
       return;
     operation++;
+    cancelAssessment();
     config = empty();
     fill(config);
     storeQueue = storeQueue
@@ -558,7 +555,7 @@ const aiService = (() => {
     return {...web,focus,items:[...web.items,...focus.items.filter(h=>!urls.has(h.href))]};
   }
   function planMessages(r) {
-    const initial = JSON.parse(prompt(r).messages[1].content);
+    const initial = prompt(r).evidence;
     initial.资料 = initial.资料.slice(0, 10);
     initial.候选名称 = r.searchAliases || [];
     return [
@@ -1274,7 +1271,7 @@ const aiService = (() => {
       资料: records,
       扩展检索: r.wideSearch && {
         有候选来源数: r.wideSearch.usable,
-        来源总数: r.wideSearch.audit.length,
+        来源总数: r.wideSearch.audit?.length ?? 0,
         新增全称匹配: r.wideSearch.exact,
         未核实名称线索不计风险: r.wideSearch.possible,
       },
@@ -1313,6 +1310,7 @@ const aiService = (() => {
         : undefined,
     };
     return {
+      evidence,
       ids: new Set(records.map((x) => x.编号)),
       messages: [
         {
@@ -1356,6 +1354,81 @@ const aiService = (() => {
       ts: Math.floor(Date.now() / 1000),
     };
   }
+  // Keep one provisional request per job, independent of the report dialog.
+  let live = null;
+  function cancelAssessment() {
+    live?.controller.abort();
+    live = null;
+  }
+  function startAssessment(id, update) {
+    cancelAssessment();
+    const task = { id, update, controller: new AbortController() };
+    live = task;
+    load().then((c) => {
+      if (live !== task || !state.owner) return;
+      const waiting = task.waiting;
+      task.waiting = null;
+      task.config = c;
+      if (!c.base || !c.model) return update({ status: "尚未配置模型，继续使用公开资料分析" });
+      if (!c.enabled) return update({ status: "自动评估已关闭" });
+      try {
+        validate(c);
+      } catch (e) {
+        update({ status: e.message });
+        return;
+      }
+      task.ready = true;
+      update({ status: "等待全称匹配资料或工商信息" });
+      if (waiting) previewAssessment(waiting);
+    });
+  }
+  function previewAssessment(r) {
+    const task = live;
+    if (!task || task.id !== r.id || !state.owner) return;
+    if (r.assessment?.level === "主体信息冲突" || (task.name && task.name !== r.name)) {
+      task.update({ status: "企业主体信息有变化，暂不显示初评" });
+      cancelAssessment();
+      return;
+    }
+    if (task.promise) return;
+    if (!task.ready) {
+      if (!task.config) task.waiting = r;
+      return;
+    }
+    const c = task.config;
+    if (config !== c || !r.items) return;
+    let input;
+    try {
+      input = prompt(r);
+      if (!input.ids.size && !Object.keys(input.evidence.工商).length) return;
+      task.key = evidenceKey(input.evidence);
+    } catch {
+      task.update({ status: "首批资料尚不完整，等待下一批资料" });
+      return;
+    }
+    task.name = r.name;
+    task.update({ status: c.model + " 正在分析首批资料…" });
+    const signal = task.controller.signal;
+    const timer = setTimeout(() => task.controller.abort(), 75000);
+    task.promise = request(c, "chat", input.messages, signal)
+      .then(raw => {
+        if (signal.aborted || live !== task || !state.owner || config !== c) return;
+        task.answer = parseAnswer(raw, input.ids, c);
+        task.update({ status: "初评 · 仍在补查，结论可能变化", summary: task.answer.summary });
+        return task.answer;
+      })
+      .catch(e => {
+        if (live !== task) return;
+        task.error = e.message;
+        task.update({ status: "初评未完成：" + e.message + " 公开检索继续进行。" });
+      })
+      .finally(() => clearTimeout(timer));
+  }
+  function evidenceKey(data) {
+    // Progress and provider counters can change without any new evidence.
+    const { 企业名称, 工商, 栏目统计, 明细统计, 股东公开披露, 资料, 未完整读取 } = data;
+    return JSON.stringify([企业名称, 工商, 栏目统计, 明细统计, 股东公开披露, 资料, 未完整读取]);
+  }
   function draw(box, r, answer) {
     const ref = (id) => {
       const h = r.items
@@ -1395,7 +1468,8 @@ const aiService = (() => {
   async function attach(r) {
     const box = briefBox.querySelector("#aiAssessment");
     const auto = pendingId === r.id;
-    pendingId = "";
+    if (auto) pendingId = "";
+    const early = auto && live?.id === r.id ? live : null;
     if (!box || !state.owner) return;
     const indexed = [
       ...(r.repairTrail?.items || []),
@@ -1420,6 +1494,8 @@ const aiService = (() => {
     ].filter((h) => h.exact);
     const c = await load();
     if (!box.isConnected || !briefBox.open) return;
+    const provisional = early?.config === c && early.name === r.name ? early : null;
+    if (early && !provisional && live === early) cancelAssessment();
     const valid = !!(c.base && c.model);
     if (valid && c.web && c.rounds === 1)
       box.insertAdjacentHTML(
@@ -1493,6 +1569,10 @@ const aiService = (() => {
         '<h2>AI 评估</h2><p class="briefNote">' +
         esc(s) +
         "</p>" +
+        (provisional?.answer && r.assessment?.level !== "主体信息冲突"
+          ? '<p class="briefNote"><b>首批资料初评（非最终结论）</b>　' +
+            esc(provisional.answer.summary) + "</p>"
+          : "") +
         (action
           ? '<button type="button" class="aiInline" data-ai-run>' +
             esc(action) +
@@ -1514,10 +1594,13 @@ const aiService = (() => {
         render(r);
         const summary = briefBox.querySelector(".riskFirst");
         if (summary) summary.outerHTML = riskFirst(r);
+        const parts = briefParts(r);
+        const basis = briefBox.querySelector("[data-brief-basis]");
+        if (basis) basis.innerHTML = parts.basis;
         const body = briefBox.querySelector("[data-brief-body]");
         if (body) {
           const expanded = [...body.querySelectorAll("details")].map(d => d.open);
-          body.innerHTML = briefBody(r);
+          body.innerHTML = parts.body;
           body.querySelectorAll("details").forEach((d, i) => d.open = !!expanded[i]);
         }
         showEvidence(r, web, review);
@@ -1648,10 +1731,27 @@ const aiService = (() => {
           "取消生成",
         );
         const input = prompt(r, web, siteItems);
-        const raw = await request(c, "chat", input.messages, controller.signal);
+        const reuse = auto && !web && !siteItems.length && provisional?.promise &&
+          live === provisional && r.assessment?.level !== "主体信息冲突" &&
+          provisional.key === evidenceKey(input.evidence);
+        let assessment;
+        if (reuse) {
+          const abort = () => provisional.controller.abort();
+          controller.signal.addEventListener("abort", abort, { once: true });
+          try {
+            assessment = await provisional.promise;
+          } finally {
+            controller.signal.removeEventListener("abort", abort);
+          }
+          if (!assessment) throw Error(provisional.error || "初评未完成，请重试。");
+        } else {
+          if (provisional && live === provisional) cancelAssessment();
+          const raw = await request(c, "chat", input.messages, controller.signal);
+          assessment = parseAnswer(raw, input.ids, c);
+        }
         if (controller.signal.aborted || config !== c || !state.owner) return;
         const result = {
-          ...parseAnswer(raw, input.ids, c),
+          ...assessment,
           siteItems,
           web,
           revision: c.revision,
@@ -1663,7 +1763,7 @@ const aiService = (() => {
         if (box.isConnected)
           renderStatus(
             (controller.signal.aborted ? "已取消或请求超时。" : e.message) +
-              " 已保留下方本地评估。",
+            " 已保留上方的本次评估依据。",
             "重试评估",
           );
         if (box.isConnected && web) {
@@ -1766,8 +1866,10 @@ const aiService = (() => {
     }
     if (valid && auto && c.enabled) {
       await run();
+      if (live === early) cancelAssessment();
       return;
     }
+    if (early && live === early) cancelAssessment();
     if (!valid) {
       box.innerHTML =
         '<button class="aiInline" data-ai-run>配置 AI 服务</button>' +
@@ -1796,6 +1898,9 @@ const aiService = (() => {
   }
   briefBox.addEventListener("close", stop);
   return {
+    startAssessment,
+    previewAssessment,
+    cancelAssessment,
     showSettings,
     leave,
     attach,

@@ -512,4 +512,7 @@ html:has(#companyBrief[open]) {
 .riskCounts div {background:#f4f7fa;color:#57677f;border-radius:8px;padding:9px;font-size:13px}
 .riskCounts b {display:block;font-size:15px}
 .auditFold>summary {cursor:pointer;color:#136762;padding:10px 0;border-top:1px solid #dae5ea;font-weight:600}
+.sheetReport .assessmentBasis {margin-top:0}
+.sheetReport .assessmentBasis>summary {padding-top:0;border-top:0;font-size:16px}
+.sheetReport .assessmentBasis .briefAssessment {margin-top:8px}
 #aiAssessment.evaluated>button,#aiAssessment [data-full-run],#aiAssessment [data-free-search],#aiAssessment [data-repair-run] {display:none}
